@@ -1,5 +1,5 @@
 (function(){
-  var U='https://primary.jwwb.nl/public/t/a/q/temp-ckoirnygwiviqjzrtozy/';
+  var U='/img/';
   var links=[['/','Inicio'],['/terapias-individuales','Terapias Individuales'],['/talleres-grupales','Talleres Grupales'],['/quien-soy','¿Quién soy?'],['/preguntas-frecuentes','Preguntas Frecuentes'],['/blog','Blog'],['/metodo-sakura','Método Sakura']];
   var p=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/').replace(/\/$/,'')||'/';
   var nav=links.map(function(l){var act=(l[0]==='/'?p==='/':p.indexOf(l[0])===0);return '<a href="'+l[0]+'"'+(act?' class="active"':'')+'>'+l[1]+'</a>';}).join('');
