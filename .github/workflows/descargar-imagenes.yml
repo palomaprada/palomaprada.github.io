@@ -1,0 +1,41 @@
+name: Descargar imagenes al repositorio
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/descargar-imagenes.yml
+permissions:
+  contents: write
+jobs:
+  imagenes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar imagenes y cambiar enlaces
+        run: |
+          set -e
+          mkdir -p img
+          LOGO='https://primary.jwwb.nl/public/t/a/q/temp-ckoirnygwiviqjzrtozy/logo-javier-de-molina-sin-texto-high-l8nd3s.jpg'
+          { grep -rhoE 'https://(primary\.jwwb\.nl|cdn\.gamma\.app)/[^")'"'"' ]+' --include='*.html' --include='*.js' . ; echo "$LOGO"; } \
+            | grep -v '/$' | sort -u > /tmp/urls.txt
+          echo "Imagenes: $(wc -l < /tmp/urls.txt)"
+          while read -r url; do
+            name=$(basename "$url")
+            curl -fsSL --retry 3 -A "Mozilla/5.0" -o "img/$name" "$url"
+            echo "OK $name"
+          done < /tmp/urls.txt
+          find . -name '*.html' -not -path './.git/*' -print0 | xargs -0 sed -i -E \
+            -e 's#https://primary\.jwwb\.nl/public/t/a/q/temp-ckoirnygwiviqjzrtozy/#/img/#g' \
+            -e 's#https://primary\.jwwb\.nl/pexels/[0-9]+/#/img/#g' \
+            -e 's#https://cdn\.gamma\.app/[^"'"'"')]*/([^/"'"'"')]+)#/img/\1#g'
+          sed -i 's#https://primary\.jwwb\.nl/public/t/a/q/temp-ckoirnygwiviqjzrtozy/#/img/#g' layout.js
+          if grep -rqE 'primary\.jwwb\.nl|cdn\.gamma\.app' --include='*.html' --include='*.js' . ; then
+            echo "Quedan enlaces externos:"; grep -rnE 'primary\.jwwb\.nl|cdn\.gamma\.app' --include='*.html' --include='*.js' . ; exit 1
+          fi
+      - name: Guardar cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Copiar imagenes al repositorio y usar enlaces locales"
+          git push
